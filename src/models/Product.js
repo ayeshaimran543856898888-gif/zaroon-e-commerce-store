@@ -57,6 +57,10 @@ const ProductSchema = new Schema(
   }
 );
 
+ProductSchema.index({ active: 1, createdAt: -1 });
+ProductSchema.index({ active: 1, gender: 1, createdAt: -1 });
+ProductSchema.index({ active: 1, category: 1, createdAt: -1 });
+
 // Avoid OverwriteModelError during Next.js hot-reloads
 const Product = models.Product ?? mongoose.model("Product", ProductSchema);
 export default Product;

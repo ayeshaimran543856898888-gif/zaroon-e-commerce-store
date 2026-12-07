@@ -32,7 +32,7 @@ export default function Navbar({ isScrolledFromParent }) {
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
- const [cartItems, setCartItems] = useState([]);
+  const [cartItems, setCartItems] = useState([]);
 
   const pathname = usePathname();
   const isHome = pathname === "/";
@@ -148,7 +148,7 @@ export default function Navbar({ isScrolledFromParent }) {
     <div ref={containerRef}>
       <header
         ref={navBarRef}
-        className="relative z-50 w-full transition-colors border-b will-change-[background-color,border-color,box-shadow]"
+        className="relative max-md:absolute max-md:top-0 max-md:left-0 z-50 w-full transition-colors border-b will-change-[background-color,border-color,box-shadow]"
         style={{
           backgroundColor: isWhiteNav
             ? "rgba(255, 255, 255, 0.98)"

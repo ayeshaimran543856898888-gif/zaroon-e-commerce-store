@@ -64,9 +64,9 @@ export default function RootLayout({ children }) {
         className="min-h-full flex flex-col bg-black text-white selection:bg-amber-500 selection:text-black overflow-x-hidden"
       >
         <Providers>
-          <Navbar/>
+          <Navbar />
           <main className="flex-1">{children}</main>
-          <Footer/>
+          <Footer />
         </Providers>
       </body>
     </html>

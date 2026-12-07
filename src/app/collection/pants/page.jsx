@@ -4,6 +4,12 @@ import { useState, useEffect, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Grid2X2, Grip } from "lucide-react";
+import {
+  fetchProductsCached,
+  getCachedProducts,
+  getMemoryCachedProducts,
+  useIsomorphicLayoutEffect,
+} from "@/lib/productFetch";
 
 const formatPrice = (n) =>
   `Rs.${Number(n || 0).toLocaleString("en-PK")}`;
@@ -49,38 +55,50 @@ function ProductCard({ product }) {
   );
 }
 
+const PANTS_PRODUCTS_URL = "/api/products?category=Pants&active=true&limit=200";
+
 export default function PantsPage() {
-  const [products, setProducts] = useState([]);
+  const initialCached = getMemoryCachedProducts(PANTS_PRODUCTS_URL);
+  const [products, setProducts] = useState(() =>
+    initialCached ? initialCached.data.products || [] : []
+  );
   const [sort, setSort] = useState("default");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialCached);
+  const [cacheChecked, setCacheChecked] = useState(Boolean(initialCached));
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
+    const cached = getCachedProducts(PANTS_PRODUCTS_URL);
+    setCacheChecked(true);
+    if (cached) {
+      setProducts(cached.data.products || []);
+      setLoading(false);
+      if (cached.isFresh) return;
+    }
+
+    let cancelled = false;
     async function loadProducts() {
       try {
-        setLoading(true);
+        if (!cached) setLoading(true);
         setError("");
 
-        const res = await fetch(
-          "/api/products?category=Pants&active=true&limit=200",
-          { cache: "no-store" }
-        );
-
-        const data = await res.json();
-
-        if (!res.ok) {
-          throw new Error(data.message || "Products load nahi hue");
-        }
+        const data = await fetchProductsCached(PANTS_PRODUCTS_URL);
+        if (cancelled) return;
 
         setProducts(data.products || []);
       } catch (err) {
-        setError(err.message || "Products load nahi hue");
+        if (!cancelled && !cached) {
+          setError(err.message || "Products load nahi hue");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
     loadProducts();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const sorted = useMemo(() => {
@@ -118,7 +136,7 @@ export default function PantsPage() {
         <Grip size={18} strokeWidth={1.5} />
       </div>
 
-      {loading && (
+      {loading && cacheChecked && (
         <div className="flex min-h-[340px] items-center justify-center">
           <p className="text-sm text-gray-500">Loading Pants products...</p>
         </div>

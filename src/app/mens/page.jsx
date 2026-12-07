@@ -6,6 +6,12 @@ import Link from "next/link";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ShoppingBag } from "lucide-react";
+import {
+  fetchProductsCached,
+  getCachedProducts,
+  getMemoryCachedProducts,
+  useIsomorphicLayoutEffect,
+} from "@/lib/productFetch";
 
 gsap.registerPlugin(useGSAP);
 
@@ -136,46 +142,53 @@ function ProductCard({ product }) {
   );
 }
 
+const MENS_PRODUCTS_URL = "/api/products?gender=men&active=true&limit=200";
+const normalizeMenProducts = (list) =>
+  (list || []).map((product) => ({ ...product, id: product.id || product._id }));
+
 export default function MensPage() {
+  const initialCached = getMemoryCachedProducts(MENS_PRODUCTS_URL);
   const [sort, setSort] = useState("default");
-  const [menProducts, setMenProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [menProducts, setMenProducts] = useState(() =>
+    initialCached ? normalizeMenProducts(initialCached.data.products) : [],
+  );
+  const [loading, setLoading] = useState(!initialCached);
+  const [cacheChecked, setCacheChecked] = useState(Boolean(initialCached));
   const [error, setError] = useState("");
   const container = useRef(null);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
+    const cached = getCachedProducts(MENS_PRODUCTS_URL);
+    setCacheChecked(true);
+    if (cached) {
+      setMenProducts(normalizeMenProducts(cached.data.products));
+      setLoading(false);
+      if (cached.isFresh) return;
+    }
+
+    let cancelled = false;
     const loadProducts = async () => {
       try {
-        setLoading(true);
+        if (!cached) setLoading(true);
         setError("");
 
-        const res = await fetch(
-          "/api/products?gender=men&active=true&limit=200",
-          {
-            cache: "no-store",
-          },
-        );
+        const data = await fetchProductsCached(MENS_PRODUCTS_URL);
+        if (cancelled) return;
 
-        const data = await res.json();
-
-        if (!res.ok) {
-          throw new Error(data.message || "Products load nahi hue");
-        }
-
-        setMenProducts(
-          (data.products || []).map((product) => ({
-            ...product,
-            id: product.id || product._id,
-          })),
-        );
+        setMenProducts(normalizeMenProducts(data.products));
       } catch (err) {
-        setError(err.message || "Products load nahi hue");
+        if (!cancelled && !cached) {
+          setError(err.message || "Products load nahi hue");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     loadProducts();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const sorted = useMemo(() => {
@@ -232,7 +245,7 @@ export default function MensPage() {
           </select>
         </div>
 
-        {loading && (
+        {loading && cacheChecked && (
           <p className="col-span-full text-center">
             Products load ho rahe hain...
           </p>

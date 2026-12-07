@@ -37,24 +37,35 @@ export async function GET(request) {
     if (gender) filter.gender = gender;
     if (category) filter.category = category;
 
-    const [products, total] = await Promise.all([
-      Product.find(filter)
-        .sort({ createdAt: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean(),
+    const products = await Product.find(filter)
+      .select("_id slug gender category collection name sizes price mrp image hoverImage active createdAt")
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean();
 
-      Product.countDocuments(filter),
-    ]);
+    const total =
+      page === 1 && products.length < limit
+        ? products.length
+        : await Product.countDocuments(filter);
 
-    return NextResponse.json({
-      success: true,
-      products,
-      total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        products,
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+      {
+        headers: {
+          "Cache-Control": activeOnly
+            ? "public, max-age=30, stale-while-revalidate=300"
+            : "no-store",
+        },
+      }
+    );
 
   } catch (error) {
     console.error("[GET /api/products]", error);

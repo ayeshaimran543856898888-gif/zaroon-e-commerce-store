@@ -213,7 +213,6 @@ function OrderConfirmation({ orderNumber, email }) {
           </Link>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

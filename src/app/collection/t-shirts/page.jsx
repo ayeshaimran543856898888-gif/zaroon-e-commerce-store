@@ -5,6 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import {
+  fetchProductsCached,
+  getCachedProducts,
+  getMemoryCachedProducts,
+  useIsomorphicLayoutEffect,
+} from "@/lib/productFetch";
 import { ShoppingBag } from "lucide-react";
 
 gsap.registerPlugin(useGSAP);
@@ -76,52 +82,64 @@ function ProductCard({ product }) {
   );
 }
 
+const TSHIRTS_PRODUCTS_URL = "/api/products?active=true&limit=200";
+const filterTshirts = (list) =>
+  (list || []).filter((product) => {
+    const category = String(product.category || "").toLowerCase();
+    const collection = String(product.collection || "").toLowerCase();
+
+    return (
+      category === "t-shirts" ||
+      category === "tshirts" ||
+      collection === "/collections/t-shirts" ||
+      collection === "/collection/t-shirts"
+    );
+  });
+
 export default function TShirtsPage() {
+  const initialCached = getMemoryCachedProducts(TSHIRTS_PRODUCTS_URL);
   const [sort, setSort] = useState("default");
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState(() =>
+    initialCached ? filterTshirts(initialCached.data.products) : [],
+  );
+  const [loading, setLoading] = useState(!initialCached);
+  const [cacheChecked, setCacheChecked] = useState(Boolean(initialCached));
   const [error, setError] = useState("");
   const container = useRef(null);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
+    const cached = getCachedProducts(TSHIRTS_PRODUCTS_URL);
+    setCacheChecked(true);
+    if (cached) {
+      setProducts(filterTshirts(cached.data.products));
+      setLoading(false);
+      if (cached.isFresh) return;
+    }
+
+    let cancelled = false;
     async function loadProducts() {
       try {
-        setLoading(true);
+        if (!cached) setLoading(true);
         setError("");
 
-        const res = await fetch("/api/products?active=true&limit=200", {
-          cache: "no-store",
-        });
+        const data = await fetchProductsCached(TSHIRTS_PRODUCTS_URL);
+        if (cancelled) return;
 
-        const data = await res.json();
-
-        if (!res.ok) {
-          throw new Error(data.error || "Products load nahi hue.");
-        }
-
-        const tshirts = (data.products || []).filter((product) => {
-          const category = String(product.category || "").toLowerCase();
-          const collection = String(product.collection || "").toLowerCase();
-
-          return (
-            category === "t-shirts" ||
-            category === "t-shirts" ||
-            category === "tshirts" ||
-            collection === "/collections/t-shirts" ||
-            collection === "/collection/t-shirts"
-          );
-        });
-
-        setProducts(tshirts);
+        setProducts(filterTshirts(data.products));
       } catch (err) {
         console.error("T-Shirts products error:", err);
-        setError(err.message || "Products load nahi hue.");
+        if (!cancelled && !cached) {
+          setError(err.message || "Products load nahi hue.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
     loadProducts();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const sorted = useMemo(() => {
@@ -164,9 +182,11 @@ export default function TShirtsPage() {
 
       <section className="mx-auto max-w-7xl px-6 py-10">
         {loading ? (
-          <p className="py-10 text-center text-sm text-neutral-500">
-            Loading products...
-          </p>
+          cacheChecked ? (
+            <p className="py-10 text-center text-sm text-neutral-500">
+              Loading products...
+            </p>
+          ) : null
         ) : error ? (
           <p className="py-10 text-center text-sm text-red-600">{error}</p>
         ) : (

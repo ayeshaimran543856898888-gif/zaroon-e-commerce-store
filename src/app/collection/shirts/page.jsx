@@ -6,6 +6,12 @@ import Link from "next/link";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ShoppingBag } from "lucide-react";
+import {
+  fetchProductsCached,
+  getCachedProducts,
+  getMemoryCachedProducts,
+  useIsomorphicLayoutEffect,
+} from "@/lib/productFetch";
 
 gsap.registerPlugin(useGSAP);
 
@@ -90,39 +96,51 @@ function ProductCard({ product }) {
   );
 }
 
+const SHIRTS_PRODUCTS_URL = "/api/products?category=Shirts&active=true&limit=200";
+
 export default function ShirtsPage() {
+  const initialCached = getMemoryCachedProducts(SHIRTS_PRODUCTS_URL);
   const [sort, setSort] = useState("default");
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState(() =>
+    initialCached ? initialCached.data.products || [] : []
+  );
+  const [loading, setLoading] = useState(!initialCached);
+  const [cacheChecked, setCacheChecked] = useState(Boolean(initialCached));
   const [error, setError] = useState("");
   const container = useRef(null);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
+    const cached = getCachedProducts(SHIRTS_PRODUCTS_URL);
+    setCacheChecked(true);
+    if (cached) {
+      setProducts(cached.data.products || []);
+      setLoading(false);
+      if (cached.isFresh) return;
+    }
+
+    let cancelled = false;
     async function loadProducts() {
       try {
-        setLoading(true);
+        if (!cached) setLoading(true);
         setError("");
 
-        const res = await fetch(
-          "/api/products?category=Shirts&active=true&limit=200",
-          { cache: "no-store" }
-        );
-
-        const data = await res.json();
-
-        if (!res.ok) {
-          throw new Error(data.message || "Products load nahi hue");
-        }
+        const data = await fetchProductsCached(SHIRTS_PRODUCTS_URL);
+        if (cancelled) return;
 
         setProducts(data.products || []);
       } catch (err) {
-        setError(err.message || "Products load nahi hue");
+        if (!cancelled && !cached) {
+          setError(err.message || "Products load nahi hue");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
     loadProducts();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const sorted = useMemo(() => {
@@ -194,7 +212,7 @@ export default function ShirtsPage() {
           </select>
         </div>
 
-        {loading && (
+        {loading && cacheChecked && (
           <p className="py-12 text-center text-sm text-neutral-500">
             Loading Shirts products...
           </p>

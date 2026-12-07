@@ -6,6 +6,12 @@ import Link from "next/link";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { ShoppingBag } from "lucide-react";
+import {
+  fetchProductsCached,
+  getCachedProducts,
+  getMemoryCachedProducts,
+  useIsomorphicLayoutEffect,
+} from "@/lib/productFetch";
 
 gsap.registerPlugin(useGSAP);
 
@@ -71,39 +77,51 @@ function ProductCard({ product }) {
   );
 }
 
+const ACCESSORIES_PRODUCTS_URL = "/api/products?category=Accessories&active=true&limit=200";
+
 export default function AccessoriesPage() {
+  const initialCached = getMemoryCachedProducts(ACCESSORIES_PRODUCTS_URL);
   const [sort, setSort] = useState("default");
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [products, setProducts] = useState(() =>
+    initialCached ? initialCached.data.products || [] : []
+  );
+  const [loading, setLoading] = useState(!initialCached);
+  const [cacheChecked, setCacheChecked] = useState(Boolean(initialCached));
   const [error, setError] = useState("");
   const container = useRef(null);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
+    const cached = getCachedProducts(ACCESSORIES_PRODUCTS_URL);
+    setCacheChecked(true);
+    if (cached) {
+      setProducts(cached.data.products || []);
+      setLoading(false);
+      if (cached.isFresh) return;
+    }
+
+    let cancelled = false;
     async function loadProducts() {
       try {
-        setLoading(true);
+        if (!cached) setLoading(true);
         setError("");
 
-        const res = await fetch(
-          "/api/products?category=Accessories&active=true&limit=200",
-          { cache: "no-store" }
-        );
-
-        const data = await res.json();
-
-        if (!res.ok) {
-          throw new Error(data.message || "Products load nahi ho sake.");
-        }
+        const data = await fetchProductsCached(ACCESSORIES_PRODUCTS_URL);
+        if (cancelled) return;
 
         setProducts(data.products || []);
       } catch (err) {
-        setError(err.message || "Products load nahi ho sake.");
+        if (!cancelled && !cached) {
+          setError(err.message || "Products load nahi ho sake.");
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
 
     loadProducts();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const sorted = useMemo(() => {
@@ -173,9 +191,11 @@ export default function AccessoriesPage() {
         </div>
 
         {loading ? (
-          <p className="py-12 text-center text-sm text-neutral-500">
-            Loading accessories...
-          </p>
+          cacheChecked ? (
+            <p className="py-12 text-center text-sm text-neutral-500">
+              Loading accessories...
+            </p>
+          ) : null
         ) : error ? (
           <p className="py-12 text-center text-sm text-red-600">
             {error}
