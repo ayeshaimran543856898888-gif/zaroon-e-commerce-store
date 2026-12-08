@@ -41,7 +41,7 @@ export default function MobileDrawer({
       gsap.fromTo(
         panelRef.current,
         { x: "-100%" },
-        { x: "0%", duration: 0.35, ease: "power3.out" }
+        { x: "0%", duration: 0.35, ease: "power3.out" },
       );
     } else {
       document.body.style.overflow = "";
@@ -155,29 +155,44 @@ export default function MobileDrawer({
               key === "mens"
                 ? "Men's"
                 : key === "womens"
-                ? "Women's"
-                : "Junior";
+                  ? "Women's"
+                  : "Junior";
 
             return (
               <div key={key} className="border-b border-zinc-100">
-                <button
-                  onClick={() => toggleSection(key)}
-                  className="w-full flex items-center justify-between py-3.5 text-left text-base font-semibold text-zinc-900 hover:text-amber-800 transition-colors"
-                >
-                  <div className="flex items-center gap-2">
+                <div className="w-full flex items-center justify-between py-3.5">
+                  <Link
+                    href={
+                      key === "mens"
+                        ? "/mens"
+                        : key === "womens"
+                          ? "/womens"
+                          : "/juniors"
+                    }
+                    onClick={onClose}
+                    className="flex items-center gap-2 text-base font-semibold text-zinc-900 hover:text-amber-800 transition-colors"
+                  >
                     <span>{displayName}</span>
                     {key === "juniors" && (
                       <span className="text-[9px] bg-rose-50 text-rose-700 px-1.5 py-0.5 rounded font-bold uppercase">
                         Stylish Shirts
                       </span>
                     )}
-                  </div>
-                  <ChevronDown
-                    className={`w-4 h-4 text-zinc-400 transition-transform duration-300 ${
-                      isExpanded ? "rotate-180 text-black" : ""
-                    }`}
-                  />
-                </button>
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleSection(key)}
+                    aria-label={`Toggle ${displayName} submenu`}
+                    className="p-2"
+                  >
+                    <ChevronDown
+                      className={`w-4 h-4 text-zinc-400 transition-transform duration-300 ${
+                        isExpanded ? "rotate-180 text-black" : ""
+                      }`}
+                    />
+                  </button>
+                </div>
 
                 {/* Submenu Accordion Panel */}
                 {isExpanded && (
@@ -188,21 +203,23 @@ export default function MobileDrawer({
 
                     {/* Category list */}
                     <div className="grid grid-cols-2 gap-3 pt-1">
-                      {section.categories.flatMap((cat) => cat.items).map((item, idx) => (
-                        <Link
-                          key={idx}
-                          href={item.href}
-                          onClick={onClose}
-                          className="text-xs font-medium text-zinc-700 hover:text-black py-1 flex items-center justify-between"
-                        >
-                          <span>{item.name}</span>
-                          {item.badge && (
-                            <span className="text-[8px] bg-zinc-100 text-zinc-600 px-1 rounded uppercase">
-                              {item.badge}
-                            </span>
-                          )}
-                        </Link>
-                      ))}
+                      {section.categories
+                        .flatMap((cat) => cat.items)
+                        .map((item, idx) => (
+                          <Link
+                            key={idx}
+                            href={item.href}
+                            onClick={onClose}
+                            className="text-xs font-medium text-zinc-700 hover:text-black py-1 flex items-center justify-between"
+                          >
+                            <span>{item.name}</span>
+                            {item.badge && (
+                              <span className="text-[8px] bg-zinc-100 text-zinc-600 px-1 rounded uppercase">
+                                {item.badge}
+                              </span>
+                            )}
+                          </Link>
+                        ))}
                     </div>
 
                     {/* Featured Product Preview */}
