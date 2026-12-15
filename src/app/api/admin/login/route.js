@@ -6,10 +6,26 @@ import { signToken, verifyPassword, COOKIE_NAME } from "@/lib/auth";
 export const runtime = "nodejs";
 
 /**
+ * Trim whitespace, strip accidental surrounding quotes from Vercel/env strings,
+ * and optionally unescape `\$` -> `$` for bcrypt hashes.
+ */
+function normalizeEnvValue(value, { unescapeDollar = false } = {}) {
+  if (typeof value !== "string") return undefined;
+  let val = value.trim();
+  if (
+    (val.startsWith("'") && val.endsWith("'")) ||
+    (val.startsWith('"') && val.endsWith('"'))
+  ) {
+    val = val.slice(1, -1).trim();
+  }
+  return unescapeDollar ? val.replace(/\\+\$/g, "$") : val;
+}
+
+/**
  * Read a raw env value from .env.local without dotenv-expand stripping `$`
  * segments from bcrypt hashes (e.g. `$2b$12$...`).
  */
-function readRawEnvValue(key) {
+function readRawEnvValue(key, options) {
   try {
     const envPath = path.join(process.cwd(), ".env.local");
     if (!fs.existsSync(envPath)) return undefined;
@@ -20,40 +36,34 @@ function readRawEnvValue(key) {
       const eqIdx = trimmed.indexOf("=");
       if (eqIdx === -1) continue;
       if (trimmed.slice(0, eqIdx).trim() !== key) continue;
-      let val = trimmed.slice(eqIdx + 1).trim();
-      if (
-        (val.startsWith("'") && val.endsWith("'")) ||
-        (val.startsWith('"') && val.endsWith('"'))
-      ) {
-        val = val.slice(1, -1);
-      }
-      return val.replace(/\\\$/g, "$");
+      return normalizeEnvValue(trimmed.slice(eqIdx + 1), options);
     }
-  } catch {
-    return undefined;
-  }
+  } catch {}
   return undefined;
 }
 
 function getAdminHash() {
-  if (process.env.ADMIN_PASSWORD_HASH_B64) {
+  const b64 = normalizeEnvValue(process.env.ADMIN_PASSWORD_HASH_B64);
+  if (b64) {
     try {
-      const decoded = Buffer.from(
-        process.env.ADMIN_PASSWORD_HASH_B64.trim(),
-        "base64",
-      )
-        .toString("utf8")
-        .trim();
-      if (decoded.startsWith("$2")) return decoded;
+      const decoded = normalizeEnvValue(
+        Buffer.from(b64, "base64").toString("utf8"),
+        { unescapeDollar: true },
+      );
+      if (decoded?.startsWith("$2")) return decoded;
     } catch {}
   }
 
-  const envHash = process.env.ADMIN_PASSWORD_HASH?.trim();
+  const envHash = normalizeEnvValue(process.env.ADMIN_PASSWORD_HASH, {
+    unescapeDollar: true,
+  });
   if (envHash?.startsWith("$2")) {
     return envHash;
   }
 
-  const rawHash = readRawEnvValue("ADMIN_PASSWORD_HASH")?.trim();
+  const rawHash = readRawEnvValue("ADMIN_PASSWORD_HASH", {
+    unescapeDollar: true,
+  });
   if (rawHash?.startsWith("$2")) {
     return rawHash;
   }
@@ -74,7 +84,9 @@ export async function POST(request) {
       );
     }
 
-    const envUser = (process.env.ADMIN_USERNAME ?? readRawEnvValue("ADMIN_USERNAME"))?.trim();
+    const envUser =
+      normalizeEnvValue(process.env.ADMIN_USERNAME) ||
+      readRawEnvValue("ADMIN_USERNAME");
     const envHash = getAdminHash();
     const envPlain = process.env.ADMIN_PASSWORD;
 
