@@ -69,7 +69,7 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="relative min-h-screen w-full bg-black text-white selection:bg-amber-500 selection:text-black overflow-x-hidden">
+    <div className="relative min-h-screen w-full bg-black text-white selection:bg-amber-500 selection:text-black">
       {/* FIXED NAVBAR (z-index: 50, transparent on hero, white on scroll past hero) */}
 
       {/* FIXED HERO (position: fixed, top: 0, height: 100vh, z-index: 0) */}

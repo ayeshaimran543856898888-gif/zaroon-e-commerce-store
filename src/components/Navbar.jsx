@@ -145,7 +145,7 @@ export default function Navbar({ isScrolledFromParent }) {
   );
 
   return (
-    <div ref={containerRef}>
+    <div ref={containerRef} className="relative w-full">
       <header
         ref={navBarRef}
         className="relative max-md:absolute max-md:top-0 max-md:left-0 z-50 w-full transition-colors border-b will-change-[background-color,border-color,box-shadow]"
@@ -159,7 +159,7 @@ export default function Navbar({ isScrolledFromParent }) {
           color: isWhiteNav ? "#09090b" : "#ffffff",
         }}
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
           <div className="flex h-20 items-center justify-between">
             {/* Mobile Hamburger */}
             <div className="flex items-center lg:hidden">
@@ -177,13 +177,13 @@ export default function Navbar({ isScrolledFromParent }) {
             </div>
 
             {/* Logo */}
-            <div ref={logoRef} className="flex items-center">
+            <div ref={logoRef} className="flex min-w-0 items-center">
               <Link
                 href="/"
-                className="group flex items-center gap-3 transition-transform hover:scale-[1.02]"
+                className="group flex items-center gap-2 sm:gap-3 transition-transform hover:scale-[1.02]"
               >
                 <div
-                  className={`relative flex h-9 w-9 items-center justify-center rotate-45 border-2 transition-all duration-300 shadow-md ${
+                  className={`relative flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rotate-45 border-2 transition-all duration-300 shadow-md ${
                     isWhiteNav
                       ? "border-zinc-900 bg-zinc-900 text-white"
                       : "border-white bg-white/10 text-white backdrop-blur-xs group-hover:bg-white group-hover:text-black"
@@ -194,16 +194,16 @@ export default function Navbar({ isScrolledFromParent }) {
                   </span>
                 </div>
 
-                <div className="flex flex-col">
+                <div className="flex min-w-0 flex-col">
                   <span
-                    className={`font-brand-luxury text-2xl tracking-[0.22em] font-black uppercase transition-colors leading-none ${
+                    className={`font-brand-luxury text-lg tracking-[0.14em] sm:text-2xl sm:tracking-[0.22em] font-black uppercase transition-colors leading-none ${
                       isWhiteNav ? "text-zinc-950" : "text-white drop-shadow-sm"
                     }`}
                   >
                     ZAROON
                   </span>
                   <span
-                    className={`text-[7.5px] font-bold tracking-[0.32em] uppercase mt-0.5 transition-colors ${
+                    className={`text-[6px] tracking-[0.16em] sm:text-[7.5px] font-bold sm:tracking-[0.32em] uppercase mt-0.5 transition-colors ${
                       isWhiteNav
                         ? "text-amber-800"
                         : "text-amber-300 drop-shadow-xs"
@@ -300,42 +300,42 @@ export default function Navbar({ isScrolledFromParent }) {
             {/* Right Icons */}
             <div
               ref={iconsRef}
-              className="flex items-center space-x-1 sm:space-x-2"
+              className="flex shrink-0 items-center space-x-0.5 sm:space-x-2"
             >
               <button
                 onClick={() => setIsSearchOpen(true)}
-                className={`p-2.5 rounded-full transition-all duration-200 ${
+                className={`p-1.5 sm:p-2.5 rounded-full transition-all duration-200 ${
                   isWhiteNav
                     ? "text-zinc-800 hover:bg-zinc-100 hover:text-black"
                     : "text-white hover:bg-white/15 drop-shadow-xs"
                 }`}
                 aria-label="Search collection"
               >
-                <Search className="w-5 h-5" />
+                <Search className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
 
               <button
                 onClick={() => setIsAccountOpen(true)}
-                className={`p-2.5 rounded-full transition-all duration-200 ${
+                className={`p-1.5 sm:p-2.5 rounded-full transition-all duration-200 ${
                   isWhiteNav
                     ? "text-zinc-800 hover:bg-zinc-100 hover:text-black"
                     : "text-white hover:bg-white/15 drop-shadow-xs"
                 }`}
                 aria-label="User Account"
               >
-                <User className="w-5 h-5" />
+                <User className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
 
               <button
                 onClick={() => setIsCartOpen(true)}
-                className={`relative p-2.5 rounded-full transition-all duration-200 ${
+                className={`relative p-1.5 sm:p-2.5 rounded-full transition-all duration-200 ${
                   isWhiteNav
                     ? "text-zinc-800 hover:bg-zinc-100 hover:text-black"
                     : "text-white hover:bg-white/15 drop-shadow-xs"
                 }`}
                 aria-label="Shopping Bag"
               >
-                <ShoppingBag className="w-5 h-5" />
+                <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
                 {cartItems.length > 0 && (
                   <span className="absolute top-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-600 text-[9px] font-bold text-white shadow-sm ring-2 ring-white">
                     {cartItems.length}

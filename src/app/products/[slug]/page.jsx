@@ -81,11 +81,11 @@ export default async function ProductPage({ params }) {
   const hoverImage = product.hoverImage ? img(product.hoverImage) : null;
 
   return (
-    <div className="min-h-screen w-full bg-white text-zinc-900 overflow-x-hidden">
+    <div className="min-h-screen w-full bg-white text-zinc-900">
       <main className="mx-auto max-w-[1400px] px-4 pt-28 pb-16 sm:px-6 lg:px-10">
         <div className="flex flex-col gap-10 lg:flex-row lg:gap-16">
           {/* Gallery */}
-          <div className="w-full lg:w-[55%]">
+          <div className="w-full min-w-0 lg:w-[55%]">
             <div className="flex flex-col gap-3">
               <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-zinc-100">
                 <Image
@@ -118,8 +118,8 @@ export default async function ProductPage({ params }) {
           </div>
 
           {/* Info */}
-          <div className="w-full lg:w-[45%] lg:pt-4">
-            <nav className="mb-6 flex items-center gap-2 text-[11px] uppercase tracking-widest text-zinc-400">
+          <div className="w-full min-w-0 lg:w-[45%] lg:pt-4">
+            <nav className="mb-6 flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-widest text-zinc-400">
               <Link href="/" className="hover:text-zinc-700">
                 Home
               </Link>

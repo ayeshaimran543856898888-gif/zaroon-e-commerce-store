@@ -57,15 +57,15 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} ${cinzel.variable} h-full antialiased scroll-smooth overflow-x-hidden`}
+      className={`${geistSans.variable} ${geistMono.variable} ${playfair.variable} ${cinzel.variable} h-full antialiased scroll-smooth`}
     >
       <body
         suppressHydrationWarning
-        className="min-h-full flex flex-col bg-black text-white selection:bg-amber-500 selection:text-black overflow-x-hidden"
+        className="min-h-full flex flex-col bg-black text-white selection:bg-amber-500 selection:text-black"
       >
         <Providers>
           <Navbar />
-          <main className="flex-1">{children}</main>
+          <main className="w-full min-w-0 flex-1">{children}</main>
           <Footer />
         </Providers>
       </body>
